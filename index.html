@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyPulse</title>
+    
+    <!-- Evitar destello de luz: Comprobar el modo antes de cargar el HTML -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <!-- Fuente Moderna: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Configuración de Tailwind para adaptar colores dinámicos (Claro/Oscuro) -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        m3: {
+                            background: 'var(--m3-background)',
+                            card: 'var(--m3-card)',
+                            surface: 'var(--m3-surface)',
+                            surfaceContainer: 'var(--m3-surfaceContainer)',
+                            primary: 'var(--m3-primary)',
+                            onPrimary: 'var(--m3-onPrimary)',
+                            primaryContainer: 'var(--m3-primaryContainer)',
+                            onPrimaryContainer: 'var(--m3-onPrimaryContainer)',
+                            secondary: 'var(--m3-secondary)',
+                            secondaryContainer: 'var(--m3-secondaryContainer)',
+                            onSecondaryContainer: 'var(--m3-onSecondaryContainer)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Variables de colores dinámicos Material Design 3 */
+        :root {
+            --m3-background: #F4FAFA;
+            --m3-card: #FFFFFF;
+            --m3-surface: #E7F2F3;
+            --m3-surfaceContainer: #CCE5E7;
+            --m3-primary: #00696E;
+            --m3-onPrimary: #FFFFFF;
+            --m3-primaryContainer: #6FF6FF;
+            --m3-onPrimaryContainer: #002022;
+            --m3-secondary: #4A6365;
+            --m3-secondaryContainer: #CDE8EA;
+            --m3-onSecondaryContainer: #051F21;
+        }
+
+        .dark {
+            --m3-background: #0F171A;
+            --m3-card: #1A2224;
+            --m3-surface: #222D2E;
+            --m3-surfaceContainer: #2B3A3C;
+            --m3-primary: #4DD8E0;
+            --m3-onPrimary: #003639;
+            --m3-primaryContainer: #004F53;
+            --m3-onPrimaryContainer: #9DF7FC;
+            --m3-secondary: #B1CBCC;
+            --m3-secondaryContainer: #334A4C;
+            --m3-onSecondaryContainer: #CDE8EA;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .spin-slow {
+            animation: spin 12s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-m3-background text-m3-onSecondaryContainer min-h-screen flex flex-col items-center p-4 antialiased overflow-hidden transition-colors duration-500">
+
+    <!-- Botón Selector de Tema -->
+    <button onclick="toggleTheme()" class="fixed top-4 right-4 z-[100] p-2 rounded-full opacity-20 hover:opacity-100 transition-opacity text-m3-onSecondaryContainer bg-m3-surfaceContainer">
+        <i id="theme-icon" data-lucide="moon" class="w-6 h-6"></i>
+    </button>
+
+    <!-- 1. Portada (Cover Page) -->
+    <div id="cover-page" class="fixed inset-0 bg-m3-background z-50 flex flex-col items-center justify-center p-6 transition-opacity duration-[3000ms] ease-in-out opacity-100">
+        
+        <div class="relative w-40 h-40 mb-8 flex items-center justify-center">
+            <div class="absolute inset-0 border-4 border-m3-primaryContainer rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-m3-primary border-t-transparent rounded-full spin-slow"></div>
+            
+            <div class="bg-m3-primaryContainer text-m3-primary rounded-full p-6 shadow-lg relative z-10 transition-colors">
+                <i data-lucide="heart-pulse" class="w-14 h-14"></i>
+            </div>
+            
+            <div class="absolute bottom-0 right-0 bg-m3-card text-orange-500 dark:text-orange-400 rounded-full p-2 shadow-md z-20 transition-colors">
+                <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+        </div>
+
+        <h1 class="text-5xl font-extrabold text-m3-primary mb-3 tracking-tight">MyPulse</h1>
+        <p class="text-m3-secondary text-center mb-12 text-lg font-medium max-w-[280px]">Hábitos, Movimiento y Ayuno Intermitente</p>
+        
+        <button onclick="enterApp()" class="w-full max-w-[280px] bg-m3-primary text-m3-onPrimary py-4 rounded-[24px] text-xl font-bold shadow-xl hover:shadow-2xl hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3">
+            Entrar
+            <i data-lucide="arrow-right" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <!-- 2. Menú Principal (Oculto inicialmente) -->
+    <div id="menu-page" class="w-full max-w-md flex flex-col items-center justify-center min-h-full hidden opacity-0 transition-opacity duration-700 absolute top-1/2 -translate-y-1/2">
+        <h1 class="text-3xl font-extrabold text-m3-primary mb-10 tracking-tight text-center">¿Qué deseas hacer hoy?</h1>
+        
+        <div class="w-full flex flex-col gap-5 px-4">
+            <!-- Botón Hábitos -->
+            <button onclick="alert('Módulo de Hábitos próximamente...')" class="w-full bg-m3-card text-m3-onSecondaryContainer py-5 px-6 rounded-[28px] shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-start gap-4 border border-m3-surfaceContainer">
+                <div class="bg-orange-100 dark:bg-orange-900/40 text-orange-500 dark:text-orange-400 p-3 rounded-full transition-colors">
+                    <i data-lucide="flame" class="w-8 h-8"></i>
+                </div>
+                <span class="text-2xl font-bold">Hábitos</span>
+            </button>
+
+            <!-- Botón Movimiento (Conecta con la app anterior) -->
+            <button onclick="openMovimiento()" class="w-full bg-m3-primary text-m3-onPrimary py-5 px-6 rounded-[28px] shadow-xl hover:shadow-2xl active:scale-95 transition-all flex items-center justify-start gap-4">
+                <div class="bg-m3-primaryContainer text-m3-primary p-3 rounded-full shadow-inner transition-colors">
+                    <i data-lucide="activity" class="w-8 h-8"></i>
+                </div>
+                <span class="text-2xl font-bold">Movimiento</span>
+            </button>
+
+            <!-- Botón Ayuno Intermitente -->
+            <button onclick="openAyuno()" class="w-full bg-m3-card text-m3-onSecondaryContainer py-5 px-6 rounded-[28px] shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-start gap-4 border border-m3-surfaceContainer">
+                <div class="bg-blue-100 dark:bg-blue-900/40 text-blue-500 dark:text-blue-400 p-3 rounded-full transition-colors">
+                    <i data-lucide="timer" class="w-8 h-8"></i>
+                </div>
+                <span class="text-2xl font-bold">Ayuno Intermitente</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. Contenedor de Movimiento (Oculto inicialmente) -->
+    <div id="main-app" class="w-full max-w-md flex flex-col items-center hidden opacity-0 transition-opacity duration-700 mt-6 pb-10">
+        
+        <!-- Header con botón de volver -->
+        <div class="w-full flex items-center justify-between mb-6">
+            <button onclick="goToMenu()" class="p-2 rounded-full bg-m3-surfaceContainer text-m3-primary hover:bg-m3-secondaryContainer transition">
+                <i data-lucide="arrow-left" class="w-6 h-6"></i>
+            </button>
+            <h1 class="text-2xl font-bold text-m3-primary text-center">Movimiento</h1>
+            <div class="w-10"></div> <!-- Espaciador para centrar el título -->
+        </div>
+
+        <!-- Petición de Notificaciones -->
+        <div id="notification-banner" class="w-full bg-m3-secondaryContainer rounded-2xl p-4 mb-6 flex items-center justify-between shadow-sm hidden">
+            <span class="text-sm font-semibold">Activa notificaciones de recordatorio</span>
+            <button onclick="requestNotificationPermission()" class="bg-m3-primary text-m3-onPrimary px-4 py-2 rounded-full text-sm font-bold shadow-md hover:opacity-90 transition">
+                Activar
+            </button>
+        </div>
+
+        <!-- Tarjeta del Ejercicio -->
+        <div id="exercise-card" class="w-full bg-m3-card rounded-[32px] shadow-lg p-8 flex flex-col items-center text-center transition-all">
+            
+            <div class="w-full h-56 bg-m3-surfaceContainer rounded-[24px] mb-6 shadow-inner overflow-hidden relative">
+                <div class="absolute inset-0 flex items-center justify-center text-m3-secondary z-0">
+                    <i data-lucide="image" class="w-8 h-8 opacity-50"></i>
+                </div>
+                <img id="exercise-image" src="" alt="Imagen del ejercicio" class="w-full h-full object-cover relative z-10 transition-opacity duration-500 opacity-0" onload="this.classList.remove('opacity-0')">
+            </div>
+
+            <h2 id="exercise-title" class="text-2xl font-bold mb-4 text-m3-onSecondaryContainer">Cargando...</h2>
+
+            <div class="flex space-x-4 w-full justify-center mb-6">
+                <div class="bg-m3-surface rounded-2xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-xs text-m3-secondary uppercase tracking-wider font-semibold mb-1">Reps</span>
+                    <span id="exercise-reps" class="font-bold text-lg text-m3-primary">--</span>
+                </div>
+                <div class="bg-m3-surface rounded-2xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-xs text-m3-secondary uppercase tracking-wider font-semibold mb-1">Tiempo</span>
+                    <span id="exercise-time" class="font-bold text-lg text-m3-primary">--</span>
+                </div>
+            </div>
+
+            <div class="w-full bg-m3-secondaryContainer rounded-2xl p-4 mb-8">
+                <p class="text-xs text-m3-secondary uppercase tracking-wider font-semibold mb-1">Respiración</p>
+                <p id="exercise-breathing" class="font-semibold text-m3-onSecondaryContainer">--</p>
+            </div>
+
+            <!-- Contenedor del Temporizador y Barra de Progreso -->
+            <div id="timer-container" class="w-full mb-6 hidden flex-col items-center">
+                <div class="flex justify-between w-full text-sm text-m3-secondary font-bold mb-2">
+                    <span id="time-current">00:00</span>
+                    <span id="time-total">00:00</span>
+                </div>
+                <div class="w-full bg-m3-surfaceContainer rounded-full h-3 overflow-hidden shadow-inner">
+                    <div id="progress-bar" class="bg-m3-primary h-full transition-all duration-100 ease-linear" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Botón Iniciar -->
+            <button id="btn-start" onclick="startExerciseTimer()" class="w-full bg-orange-500 dark:bg-orange-600 text-white py-4 rounded-full text-lg font-bold shadow-md hover:shadow-lg active:scale-95 transition-all mb-4 flex items-center justify-center gap-2">
+                <i data-lucide="play" class="w-6 h-6"></i>
+                INICIAR
+            </button>
+
+            <!-- Botón Completado -->
+            <button id="btn-complete" onclick="completeExercise()" class="w-full bg-m3-primary text-m3-onPrimary py-4 rounded-full text-lg font-bold shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                ¡COMPLETADO!
+            </button>
+
+        </div>
+        
+        <!-- Pantalla de Descanso (Oculta inicialmente) -->
+        <div id="rest-card" class="w-full bg-m3-card rounded-[32px] shadow-lg p-8 flex flex-col items-center text-center transition-all hidden">
+            
+            <!-- Icono Hidratación/Descanso -->
+            <div class="w-28 h-28 bg-blue-100 dark:bg-blue-900/40 rounded-[24px] flex items-center justify-center mb-6 shadow-inner text-blue-500 dark:text-blue-400 transition-colors">
+                <i data-lucide="droplets" class="w-14 h-14"></i>
+            </div>
+            
+            <h2 class="text-3xl font-extrabold mb-2 text-m3-onSecondaryContainer">¡Buen trabajo!</h2>
+            <p class="text-m3-secondary mb-8 font-medium">Toma un respiro e hidrátate.</p>
+
+            <!-- Temporizador de Descanso -->
+            <div class="text-6xl font-black text-m3-primary mb-8 tracking-tighter" id="rest-timer-display">
+                00:30
+            </div>
+
+            <!-- Botón Saltar / Iniciar Siguiente -->
+            <button onclick="skipRest()" class="w-full bg-m3-primary text-m3-onPrimary py-4 rounded-full text-lg font-bold shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2">
+                <i data-lucide="play" class="w-6 h-6"></i>
+                INICIAR
+            </button>
+            
+            <p class="mt-4 text-xs text-m3-secondary">Siguiente ejercicio en espera...</p>
+        </div>
+
+        <p class="mt-6 text-sm text-m3-secondary font-medium">Recordatorio programado cada 30 min</p>
+    </div>
+
+    <!-- 4. Contenedor de Ayuno Intermitente (Oculto inicialmente) -->
+    <div id="ayuno-app" class="w-full max-w-md flex flex-col items-center hidden opacity-0 transition-opacity duration-700 mt-6 pb-6 min-h-[90vh]">
+        
+        <!-- Header con botón de volver -->
+        <div class="w-full flex items-center justify-between mb-8">
+            <button onclick="goToMenu()" class="p-2 rounded-full bg-m3-surfaceContainer text-m3-primary hover:bg-m3-secondaryContainer transition">
+                <i data-lucide="arrow-left" class="w-6 h-6"></i>
+            </button>
+            <h1 class="text-2xl font-bold text-m3-primary text-center">Ayuno</h1>
+            <div class="w-10"></div> <!-- Espaciador para centrar título -->
+        </div>
+
+        <div class="flex-grow flex flex-col items-center w-full px-4">
+            <!-- Icono central -->
+            <div class="w-28 h-28 bg-blue-100 dark:bg-blue-900/40 rounded-[24px] flex items-center justify-center mb-6 shadow-inner text-blue-500 dark:text-blue-400 transition-colors">
+                <i data-lucide="timer" class="w-14 h-14"></i>
+            </div>
+            
+            <h2 class="text-2xl font-extrabold mb-8 text-m3-onSecondaryContainer">Selecciona tu método</h2>
+
+            <!-- Selector de Métodos (Grid) -->
+            <div class="grid grid-cols-2 gap-4 w-full mb-auto">
+                <button onclick="selectFasting('12:12')" class="bg-m3-card border border-m3-surfaceContainer text-m3-onSecondaryContainer py-4 rounded-[20px] shadow-sm hover:shadow-md hover:bg-m3-surface active:scale-95 transition-all font-bold text-xl">12:12</button>
+                <button onclick="selectFasting('14:10')" class="bg-m3-card border border-m3-surfaceContainer text-m3-onSecondaryContainer py-4 rounded-[20px] shadow-sm hover:shadow-md hover:bg-m3-surface active:scale-95 transition-all font-bold text-xl">14:10</button>
+                
+                <!-- Destacamos el método 16:8 por ser el más común -->
+                <button onclick="selectFasting('16:8')" class="bg-m3-primary text-m3-onPrimary py-4 rounded-[20px] shadow-lg hover:shadow-xl active:scale-95 transition-all font-bold text-xl border-2 border-m3-primaryContainer">16:8</button>
+                
+                <button onclick="selectFasting('20:4')" class="bg-m3-card border border-m3-surfaceContainer text-m3-onSecondaryContainer py-4 rounded-[20px] shadow-sm hover:shadow-md hover:bg-m3-surface active:scale-95 transition-all font-bold text-xl">20:4</button>
+                <button onclick="selectFasting('OMAD')" class="bg-m3-card border border-m3-surfaceContainer text-m3-onSecondaryContainer py-4 rounded-[20px] shadow-sm hover:shadow-md hover:bg-m3-surface active:scale-95 transition-all font-bold text-xl">OMAD</button>
+                
+                <!-- Botón Personalizado Desactivado -->
+                <button disabled class="bg-m3-surfaceContainer text-m3-secondary py-4 rounded-[20px] shadow-sm opacity-60 cursor-not-allowed transition-all font-bold text-sm flex flex-col items-center justify-center relative overflow-hidden">
+                    <span>Personalizado</span>
+                    <span class="text-[10px] bg-m3-primary text-m3-onPrimary px-2 py-0.5 rounded-full mt-1 uppercase tracking-widest">Pronto</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Info Pie de página (Letra tamaño 10) -->
+        <div class="w-full px-6 mt-12 text-center">
+            <p class="text-[10px] leading-relaxed text-m3-secondary font-medium italic bg-m3-surfaceContainer/50 dark:bg-m3-surfaceContainer/30 p-4 rounded-2xl border border-m3-surfaceContainer shadow-sm">
+                El ayuno intermitente fomenta la autofagia (renovación celular), mejora la sensibilidad a la insulina, reduce la inflamación y facilita que tu cuerpo utilice sus reservas de grasa como principal fuente de energía.
+            </p>
+        </div>
+    </div>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        const exercises = [
+            { title: "Sentadilla Libre", reps: "15 reps", time: "1 min", durationSeconds: 60, breathing: "Inhala al bajar, exhala al subir.", image: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=800&auto=format&fit=crop" },
+            { title: "Sentadilla Isométrica", reps: "45 segs", time: "1 min", durationSeconds: 60, breathing: "Constante, inhala/exhala en 2 segs.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=800&auto=format&fit=crop" },
+            { title: "Zancada Estática", reps: "10 / pierna", time: "2 min", durationSeconds: 120, breathing: "Inhala al bajar, exhala al subir.", image: "https://images.unsplash.com/photo-1434682881908-b43d0467b798?q=80&w=800&auto=format&fit=crop" },
+            { title: "Elevación de Talones", reps: "20 reps", time: "1 min", durationSeconds: 60, breathing: "Inhala abajo, exhala arriba.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&auto=format&fit=crop" },
+            { title: "Abducción de Cadera", reps: "12 / pierna", time: "2 min", durationSeconds: 120, breathing: "Inhala centro, exhala al abrir.", image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=800&auto=format&fit=crop" },
+            { title: "Extensión de Cadera", reps: "12 / pierna", time: "2 min", durationSeconds: 120, breathing: "Inhala centro, exhala atrás.", image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=800&auto=format&fit=crop" },
+            { title: "Curl de Isquiotibiales", reps: "15 / pierna", time: "2 min", durationSeconds: 120, breathing: "Inhala abajo, exhala al flexionar.", image: "https://images.unsplash.com/photo-1534258936925-c58bed479fcb?q=80&w=800&auto=format&fit=crop" },
+            { title: "Marcha Lenta", reps: "20 pasos", time: "2 min", durationSeconds: 120, breathing: "Inhala pie en suelo, exhala al subir rodilla.", image: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=800&auto=format&fit=crop" },
+            { title: "Subidas a Cajón", reps: "10 / pierna", time: "2 min", durationSeconds: 120, breathing: "Inhala abajo, exhala al subir.", image: "https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?q=80&w=800&auto=format&fit=crop" },
+            { title: "Puente de Glúteo", reps: "15 reps", time: "1 min", durationSeconds: 60, breathing: "Inhala al bajar, exhala al subir.", image: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=800&auto=format&fit=crop" }
+        ];
+
+        let currentIndex = 0;
+        let reminderInterval;
+        let currentTimer; 
+        let restTimerInterval; 
+        const NOTIFICATION_INTERVAL_MS = 30 * 60 * 1000;
+        const REST_SECONDS = 30; 
+
+        const elCover = document.getElementById('cover-page');
+        const elMenu = document.getElementById('menu-page');
+        const elMainApp = document.getElementById('main-app');
+        const elAyunoApp = document.getElementById('ayuno-app');
+        
+        const elTitle = document.getElementById('exercise-title');
+        const elReps = document.getElementById('exercise-reps');
+        const elTime = document.getElementById('exercise-time');
+        const elBreathing = document.getElementById('exercise-breathing');
+        const elImage = document.getElementById('exercise-image');
+        const elCard = document.getElementById('exercise-card');
+        const elBanner = document.getElementById('notification-banner');
+
+        function initApp() {
+            renderExercise();
+        }
+
+        // --- SISTEMA DE TEMA (CLARO / OSCURO) ---
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                icon.setAttribute('data-lucide', 'moon');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                icon.setAttribute('data-lucide', 'sun');
+            }
+            lucide.createIcons(); // Refrescar el icono
+        }
+
+        // Configuración inicial del icono de tema según el modo
+        document.addEventListener('DOMContentLoaded', () => {
+            const icon = document.getElementById('theme-icon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+            initApp();
+        });
+
+
+        // 1. Ir de la Portada al Menú
+        function enterApp() {
+            elCover.classList.remove('opacity-100');
+            elCover.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                elCover.classList.add('hidden');
+                
+                elMenu.classList.remove('hidden');
+                void elMenu.offsetWidth; 
+                elMenu.classList.remove('opacity-0');
+                elMenu.classList.add('opacity-100');
+                
+                lucide.createIcons();
+            }, 3000); 
+        }
+
+        // 2. Abrir Módulo de Movimiento
+        function openMovimiento() {
+            elMenu.classList.remove('opacity-100');
+            elMenu.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                elMenu.classList.add('hidden');
+                
+                document.body.classList.remove('overflow-hidden');
+
+                document.getElementById('rest-card').classList.add('hidden');
+                document.getElementById('exercise-card').classList.remove('hidden');
+                renderExercise();
+
+                elMainApp.classList.remove('hidden');
+                void elMainApp.offsetWidth; 
+                elMainApp.classList.remove('opacity-0');
+                elMainApp.classList.add('opacity-100');
+                
+                checkNotificationStatus();
+                startReminderTimer();
+                lucide.createIcons();
+            }, 700);
+        }
+
+        // 4. Abrir Módulo de Ayuno
+        function openAyuno() {
+            elMenu.classList.remove('opacity-100');
+            elMenu.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                elMenu.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+
+                elAyunoApp.classList.remove('hidden');
+                void elAyunoApp.offsetWidth; 
+                elAyunoApp.classList.remove('opacity-0');
+                elAyunoApp.classList.add('opacity-100');
+                
+                lucide.createIcons();
+            }, 700);
+        }
+
+        // Simular selección de método
+        function selectFasting(method) {
+            alert('Has seleccionado el método ' + method + '. El temporizador de ayuno estará disponible muy pronto.');
+        }
+
+        // 5. Volver al Menú principal
+        function goToMenu() {
+            if (currentTimer) clearInterval(currentTimer); 
+            if (restTimerInterval) clearInterval(restTimerInterval);
+            
+            // Ocultar cualquier módulo que esté abierto
+            elMainApp.classList.remove('opacity-100');
+            elMainApp.classList.add('opacity-0');
+            
+            elAyunoApp.classList.remove('opacity-100');
+            elAyunoApp.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                elMainApp.classList.add('hidden');
+                elAyunoApp.classList.add('hidden');
+                document.body.classList.add('overflow-hidden'); 
+                
+                elMenu.classList.remove('hidden');
+                void elMenu.offsetWidth; 
+                elMenu.classList.remove('opacity-0');
+                elMenu.classList.add('opacity-100');
+            }, 700);
+        }
+
+        function renderExercise() {
+            const exercise = exercises[currentIndex];
+            
+            if (currentTimer) clearInterval(currentTimer);
+
+            document.getElementById('timer-container').classList.add('hidden');
+            document.getElementById('btn-start').classList.remove('hidden');
+            
+            document.getElementById('progress-bar').style.width = '0%';
+
+            elCard.classList.remove('fade-in');
+            void elCard.offsetWidth; 
+            elCard.classList.add('fade-in');
+
+            elTitle.textContent = exercise.title;
+            elReps.textContent = exercise.reps;
+            elTime.textContent = exercise.time;
+            elBreathing.textContent = exercise.breathing;
+            
+            elImage.classList.add('opacity-0');
+            setTimeout(() => {
+                elImage.src = exercise.image;
+                elImage.alt = "Imagen de " + exercise.title;
+            }, 50);
+
+            lucide.createIcons();
+        }
+
+        function completeExercise() {
+            if (currentTimer) clearInterval(currentTimer);
+
+            document.getElementById('exercise-card').classList.add('hidden');
+            
+            const restCard = document.getElementById('rest-card');
+            restCard.classList.remove('hidden');
+            restCard.classList.remove('fade-in');
+            void restCard.offsetWidth; 
+            restCard.classList.add('fade-in');
+
+            startRestTimer();
+        }
+
+        function startRestTimer() {
+            let timeLeft = REST_SECONDS;
+            const display = document.getElementById('rest-timer-display');
+            display.textContent = `00:${timeLeft.toString().padStart(2, '0')}`;
+            
+            if (restTimerInterval) clearInterval(restTimerInterval);
+            
+            restTimerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(restTimerInterval);
+                    skipRest(); 
+                } else {
+                    display.textContent = `00:${timeLeft.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+            
+            lucide.createIcons();
+        }
+
+        function skipRest() {
+            if (restTimerInterval) clearInterval(restTimerInterval);
+            
+            currentIndex = (currentIndex + 1) % exercises.length;
+            
+            document.getElementById('rest-card').classList.add('hidden');
+            document.getElementById('exercise-card').classList.remove('hidden');
+            
+            renderExercise();
+            startExerciseTimer(); 
+            startReminderTimer(); 
+        }
+
+        // --- SISTEMA DE TEMPORIZADOR Y BARRA DE PROGRESO ---
+
+        function formatTime(totalSeconds) {
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startExerciseTimer() {
+            document.getElementById('btn-start').classList.add('hidden');
+            document.getElementById('timer-container').classList.remove('hidden');
+            
+            const exercise = exercises[currentIndex];
+            const totalSeconds = exercise.durationSeconds; 
+            let elapsedSeconds = 0;
+            
+            document.getElementById('time-total').textContent = formatTime(totalSeconds);
+            document.getElementById('time-current').textContent = formatTime(elapsedSeconds);
+            
+            const progressBar = document.getElementById('progress-bar');
+            progressBar.style.width = '0%';
+            
+            const intervalMs = 100; 
+            let currentMs = 0;
+            const totalMs = totalSeconds * 1000;
+            
+            currentTimer = setInterval(() => {
+                currentMs += intervalMs;
+                elapsedSeconds = Math.floor(currentMs / 1000);
+                
+                if (currentMs % 1000 === 0) {
+                    document.getElementById('time-current').textContent = formatTime(elapsedSeconds);
+                }
+                
+                const percentage = (currentMs / totalMs) * 100;
+                progressBar.style.width = `${percentage}%`;
+                
+                if (currentMs >= totalMs) {
+                    clearInterval(currentTimer);
+                    progressBar.style.width = '100%';
+                    document.getElementById('time-current').textContent = formatTime(totalSeconds);
+                }
+            }, intervalMs);
+        }
+
+        function checkNotificationStatus() {
+            if ("Notification" in window) {
+                if (Notification.permission === "default") {
+                    elBanner.classList.remove('hidden');
+                }
+            }
+        }
+
+        function requestNotificationPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        elBanner.classList.add('hidden');
+                        alert("¡Notificaciones activadas! Te avisaremos cada 30 minutos mientras la pestaña esté abierta.");
+                    }
+                });
+            } else {
+                alert("Tu navegador no soporta notificaciones de escritorio.");
+            }
+        }
+
+        function startReminderTimer() {
+            if (reminderInterval) clearInterval(reminderInterval);
+            reminderInterval = setInterval(() => {
+                sendNotification();
+            }, NOTIFICATION_INTERVAL_MS);
+        }
+
+        function sendNotification() {
+            if ("Notification" in window && Notification.permission === "granted") {
+                const nextExercise = exercises[currentIndex];
+                const notification = new Notification("MyPulse: ¡Hora de moverse!", {
+                    body: `Te toca hacer: ${nextExercise.title}. ¡Abre la app!`,
+                    icon: "https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/activity.svg" 
+                });
+
+                notification.onclick = function() {
+                    window.focus();
+                    this.close();
+                };
+            }
+        }
+    </script>
+</body>
+</html>
